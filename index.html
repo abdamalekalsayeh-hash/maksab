@@ -156,6 +156,35 @@ async function showRecoveryForm(){
     <div id="authMsg" class="msg hidden"></div>
   `;
 }
+async function loadOrders() {
+  const box = document.getElementById('orders');
+
+  const { data, error } = await sb
+    .from('orders')
+    .select('id,price,status,created_at,services(title),seller_id,buyer_id')
+    .or(`buyer_id.eq.${currentUser.id},seller_id.eq.${currentUser.id}`)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error('Orders error:', error);
+    box.textContent = 'خطأ في تحميل الطلبات: ' + error.message;
+    return;
+  }
+
+  box.innerHTML = data.length
+    ? data.map(o => `
+        <div class="service">
+          <b>${o.seller_id === currentUser.id
+            ? 'طلب وارد إليك'
+            : 'طلب أرسلته'}</b>
+          <h3>${esc(o.services?.title || 'خدمة')}</h3>
+          <p>${Number(o.price).toFixed(1)} د.ل</p>
+          <p>${esc(o.status)}</p>
+        </div>
+      `).join('')
+    : 'لا توجد طلبات بعد.';
+}
+
 
 let recoveryMode = false;
 
