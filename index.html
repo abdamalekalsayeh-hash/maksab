@@ -128,17 +128,29 @@ async function addService(){
   if(error)return show('svcMsg',error.message);
   show('svcMsg','تم نشر الخدمة.'); document.getElementById('svcTitle').value='';document.getElementById('svcDesc').value='';loadServices();
 }
+
 async function orderService(serviceId){
-  const {error}=await sb.rpc('create_order',{p_service_id:serviceId});
-  if(error)return alert(error.message);
-  alert('تم إنشاء الطلب.');loadOrders();
+  if(!currentUser){
+    return alert('يجب تسجيل الدخول أولاً.');
+  }
+
+  if(!confirm('هل تريد تأكيد طلب هذه الخدمة؟')){
+    return;
+  }
+
+  const {data,error}=await sb.rpc('create_order',{
+    p_service_id:serviceId
+  });
+
+  if(error){
+    alert('تعذر إنشاء الطلب: '+error.message);
+    return;
+  }
+
+  alert('تم إنشاء الطلب بنجاح. رقم الطلب: '+data);
+  await loadOrders();
 }
-async function loadOrders(){
-  const box=document.getElementById('orders');
-  const {data,error}=await sb.from('orders').select('id,price,status,created_at,services(title),seller_id').eq('buyer_id',currentUser.id).order('created_at',{ascending:false});
-  if(error){box.textContent='تعذر تحميل الطلبات.';return}
-  box.innerHTML=data.length?data.map(o=>`<p><b>${esc(o.services?.title)}</b> — ${Number(o.price).toFixed(1)} د.ل — ${esc(o.status)}</p>`).join(''):'لا توجد طلبات بعد.';
-}
+
 async function showRecoveryForm(){
   currentUser = null;
   document.getElementById('userState').textContent = 'إعادة تعيين كلمة المرور';
