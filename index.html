@@ -168,6 +168,7 @@ async function showRecoveryForm(){
     <div id="authMsg" class="msg hidden"></div>
   `;
 }
+
 async function loadOrders() {
   const box = document.getElementById('orders');
 
@@ -189,16 +190,49 @@ async function loadOrders() {
           <b>${o.seller_id === currentUser.id
             ? 'طلب وارد إليك'
             : 'طلب أرسلته'}</b>
+
           <h3>${esc(o.services?.title || 'خدمة')}</h3>
-          <p>${Number(o.price).toFixed(1)} د.ل</p>
-          <p>${esc(o.status)}</p>
+          <p>${Number(o.price).toFixed(2)} د.ل</p>
+          <p>الحالة: ${esc(o.status)}</p>
+
+          ${o.seller_id === currentUser.id && o.status === 'pending' ? `
+            <button onclick="respondToOrder('${o.id}','accepted')">
+              قبول الطلب
+            </button>
+
+            <button onclick="respondToOrder('${o.id}','rejected')">
+              رفض الطلب
+            </button>
+          ` : ''}
         </div>
       `).join('')
     : 'لا توجد طلبات بعد.';
 }
 
+async function respondToOrder(orderId, decision) {
+  const message = decision === 'accepted'
+    ? 'هل تريد قبول هذا الطلب؟'
+    : 'هل تريد رفض هذا الطلب؟';
 
-let recoveryMode = false;
+  if (!confirm(message)) return;
+
+  const { error } = await sb.rpc('respond_to_order', {
+    p_order_id: orderId,
+    p_decision: decision
+  });
+
+  if (error) {
+    alert('حدث خطأ: ' + error.message);
+    return;
+  }
+
+  alert(decision === 'accepted'
+    ? 'تم قبول الطلب بنجاح!'
+    : 'تم رفض الطلب.');
+
+  await loadOrders();
+}
+
 
 async function finishAuthRedirect(){
   const url=new URL(location.href);
